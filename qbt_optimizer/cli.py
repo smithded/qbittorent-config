@@ -8,12 +8,7 @@ from .system import check_qbittorrent_not_running, generate_port, get_async_io_t
 from .speedtest import measure_upload
 from .trackers import fetch_trackers, format_for_qbittorrent
 from .config import find_config, backup, read, apply, write
-from .settings import (
-    build_connection_settings,
-    build_download_settings,
-    build_general_settings,
-    build_bittorrent_settings,
-)
+from .settings import build_settings
 
 
 def parse_args():
@@ -84,16 +79,11 @@ def main():
     port = generate_port()
     async_io = get_async_io_threads()
 
-    preferences = {}
-    preferences.update(build_connection_settings(upload_limit, port))
-    preferences.update(build_download_settings())
-    preferences.update(build_general_settings())
-
-    bittorrent = build_bittorrent_settings(tracker_str, async_io)
+    settings = build_settings(upload_limit, port, tracker_str, async_io)
 
     # 7. Appliquer
     config = read(config_path)
-    changes = apply(config, preferences, bittorrent)
+    changes = apply(config, settings)
 
     if args.dry_run:
         title("MODE DRY-RUN — aucune modification écrite")

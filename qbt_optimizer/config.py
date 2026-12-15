@@ -7,6 +7,7 @@ import sys
 from datetime import datetime
 
 from .display import ok, warn, err, info, title
+from .settings import LEGACY_ALIASES
 from .system import get_config_paths
 
 UNSET = "<non défini>"
@@ -102,16 +103,18 @@ def _summary_value(key, value):
     return value
 
 
-def apply(config, preferences_settings, bittorrent_settings):
-    """Applique les settings aux sections [Preferences] et [BitTorrent].
+def apply(config, settings):
+    """Applique les settings ({section: {clé: valeur}}) au config.
+
+    Les anciennes clés (LEGACY_ALIASES) ne sont mises à jour que si elles
+    existent déjà dans le fichier.
 
     Returns:
         list: Tuples (section, key, old_value, new_value) pour le résumé.
     """
     changes = []
 
-    for section, values in (("Preferences", preferences_settings),
-                            ("BitTorrent", bittorrent_settings)):
+    for section, values in settings.items():
         if not config.has_section(section):
             config.add_section(section)
         for key, value in values.items():
@@ -119,8 +122,19 @@ def apply(config, preferences_settings, bittorrent_settings):
                 raise ValueError(f"Valeur multi-ligne interdite pour {section}\\{key}")
             old = get(config, section, key)
             config.set(section, key, value)
-            changes.append((section, key.split("\\")[-1],
-                            _summary_value(key, old), _summary_value(key, value)))
+            changes.append((section, key, _summary_value(key, old), _summary_value(key, value)))
+
+    for (section, key), (new_section, new_key, transform) in LEGACY_ALIASES.items():
+        if not config.has_option(section, key):
+            continue
+        new_value = settings.get(new_section, {}).get(new_key)
+        if new_value is None:
+            continue
+        if transform:
+            new_value = transform(new_value)
+        old = get(config, section, key)
+        config.set(section, key, new_value)
+        changes.append((section, f"{key} (ancienne clé)", old, new_value))
 
     return changes
 
