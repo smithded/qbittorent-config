@@ -7,7 +7,7 @@ import os
 import sys
 
 from . import __version__
-from .config import find_config, backup, read, apply, write, get
+from .config import apply, backup, find_config, get, read, write
 from .display import banner, err, info, ok, show_summary, title
 from .settings import build_settings, is_valid_port
 from .speedtest import compute_upload_limit, measure_upload
@@ -19,7 +19,7 @@ def _positive_float(value):
     try:
         number = float(value.replace(",", "."))
     except ValueError:
-        raise argparse.ArgumentTypeError(f"nombre invalide : {value!r}")
+        raise argparse.ArgumentTypeError(f"nombre invalide : {value!r}") from None
     if not math.isfinite(number) or number <= 0:
         raise argparse.ArgumentTypeError("doit être un nombre strictement positif")
     return number

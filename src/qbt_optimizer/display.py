@@ -1,15 +1,14 @@
 """Affichage terminal — couleurs, messages formatés, résumé final."""
 
+import contextlib
 import os
 import platform
 import sys
 
 # Console Windows en cp1252 ou sortie redirigée : ne jamais planter sur ✓ ⚠ ╔.
 for _stream in (sys.stdout, sys.stderr):
-    try:
+    with contextlib.suppress(AttributeError, ValueError):
         _stream.reconfigure(errors="replace")
-    except (AttributeError, ValueError):
-        pass
 
 
 def _supports_color():

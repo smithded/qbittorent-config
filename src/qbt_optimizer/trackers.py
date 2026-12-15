@@ -8,7 +8,7 @@ Sources (par ordre de priorité) :
 
 import requests
 
-from .display import ok, warn, info, title
+from .display import info, ok, title, warn
 
 # URLs des sources de trackers, par ordre de qualité
 TRACKER_SOURCES = [
@@ -92,7 +92,8 @@ def fetch_trackers(min_trackers=10):
             return trackers
 
         if trackers:
-            warn(f"Seulement {len(trackers)} trackers depuis {source['name']}, on essaie la source suivante...")
+            warn(f"Seulement {len(trackers)} trackers depuis {source['name']}, "
+                 "on essaie la source suivante...")
 
     # Aucune source en ligne n'a fonctionné
     warn("Aucune source en ligne disponible. Utilisation de la liste de secours.")

@@ -6,7 +6,7 @@ import shutil
 import sys
 from datetime import datetime
 
-from .display import ok, warn, err, info, title
+from .display import err, info, ok, title, warn
 from .settings import LEGACY_ALIASES
 from .system import get_config_paths
 

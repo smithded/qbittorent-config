@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .display import ok, warn, err, title
+from .display import err, ok, title, warn
 
 # Noms de processus possibles (GUI et version serveur sans interface)
 PROCESS_NAMES = ("qbittorrent", "qbittorrent-nox")

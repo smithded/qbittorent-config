@@ -7,7 +7,7 @@ Si la lib n'est pas installée ou échoue, demande manuellement.
 import math
 import sys
 
-from .display import ok, warn, err, info, title, Colors
+from .display import Colors, err, info, ok, title, warn
 
 
 def _auto_speedtest():

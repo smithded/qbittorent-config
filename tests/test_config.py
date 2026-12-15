@@ -51,7 +51,7 @@ class ConfigRoundTrip(unittest.TestCase):
 
     def test_trackers_on_one_line_with_escaped_newlines(self):
         text, _ = self._apply_and_write()
-        lines = [l for l in text.splitlines() if l.startswith("Session\\AdditionalTrackers=")]
+        lines = [ln for ln in text.splitlines() if ln.startswith("Session\\AdditionalTrackers=")]
         self.assertEqual(len(lines), 1)
         self.assertEqual(
             lines[0],
