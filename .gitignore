@@ -7,6 +7,12 @@ dist/
 build/
 *.egg
 
+# Outils
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
 # Virtual environments
 venv/
 .venv/
@@ -25,3 +31,5 @@ Desktop.ini
 
 # Backups générés par le script
 *.backup_*
+*.ini.tmp
+*.conf.tmp
