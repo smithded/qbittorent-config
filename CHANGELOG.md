@@ -47,5 +47,5 @@ le [versionnage sémantique](https://semver.org/lang/fr/).
 - Première version : speedtest, trackers publics, ~30 réglages, sauvegarde du fichier.
 
 [Non publié]: https://github.com/smithded/qbittorent-config/compare/v1.1.0...HEAD
-[1.1.0]: https://github.com/smithded/qbittorent-config/compare/94faac4...v1.1.0
-[1.0.0]: https://github.com/smithded/qbittorent-config/commit/94faac4
+[1.1.0]: https://github.com/smithded/qbittorent-config/compare/86142b5...v1.1.0
+[1.0.0]: https://github.com/smithded/qbittorent-config/commit/86142b5

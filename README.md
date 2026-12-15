@@ -1,11 +1,13 @@
 # qbt-optimizer
 
 [![CI](https://github.com/smithded/qbittorent-config/actions/workflows/ci.yml/badge.svg)](https://github.com/smithded/qbittorent-config/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/github/v/tag/smithded/qbittorent-config?label=version&sort=semver)](https://github.com/smithded/qbittorent-config/tags)
+[![Licence](https://img.shields.io/github/license/smithded/qbittorent-config?label=licence)](LICENSE)
+[![Dernier commit](https://img.shields.io/github/last-commit/smithded/qbittorent-config?label=dernier%20commit)](https://github.com/smithded/qbittorent-config/commits/main)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![qBittorrent](https://img.shields.io/badge/qBittorrent-4.4%2B-2F67BA?logo=qbittorrent&logoColor=white)
 ![Plateformes](https://img.shields.io/badge/plateformes-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
-[![Licence MIT](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 
 Configure qBittorrent en une commande : limite d'upload calculée à partir de ta connexion,
 trackers publics à jour, port conservé et réglages réseau et file d'attente cohérents.
