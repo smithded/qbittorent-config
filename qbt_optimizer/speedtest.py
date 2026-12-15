@@ -4,6 +4,9 @@ Utilise la lib speedtest-cli pour mesurer automatiquement.
 Si la lib n'est pas installée ou échoue, demande manuellement.
 """
 
+import math
+import sys
+
 from .display import ok, warn, err, info, title, Colors
 
 
@@ -16,7 +19,7 @@ def _auto_speedtest():
 
     try:
         info("Test de vitesse en cours (ça peut prendre 20-30 secondes)...")
-        st = speedtest.Speedtest()
+        st = speedtest.Speedtest(secure=True)
         st.get_best_server()
         st.upload()
         # st.results.upload est en bits/s
@@ -37,13 +40,17 @@ def _manual_input():
     while True:
         try:
             speed_str = input(f"  {Colors.BOLD}Ta vitesse d'upload en Mbps : {Colors.RESET}")
+        except EOFError:
+            err("Pas de terminal interactif : utilise --upload <Mbps>.")
+            sys.exit(1)
+        try:
             speed_mbps = float(speed_str.replace(",", "."))
-            if speed_mbps <= 0:
-                err("La vitesse doit être positive.")
+            if not math.isfinite(speed_mbps) or speed_mbps <= 0:
+                err("La vitesse doit être un nombre positif.")
                 continue
             if speed_mbps > 1000:
                 warn(f"{speed_mbps} Mbps ? Tu es sûr ? C'est énorme.")
-                confirm = input("  Confirmer ? (o/n) : ").lower()
+                confirm = input("  Confirmer ? (o/n) : ").strip().lower()
                 if confirm != "o":
                     continue
             return speed_mbps
@@ -98,6 +105,5 @@ def measure_upload(force_manual=False):
 
     info(f"Vitesse d'upload : {speed_mbps} Mbps = ~{int(mbps_to_kibs(speed_mbps))} KiB/s")
     info(f"Limite optimale (75%) : {limit} KiB/s")
-    ok("Marge suffisante pour les ACK TCP.")
 
     return speed_mbps, limit
