@@ -2,18 +2,26 @@
 
 import os
 import platform
+import sys
+
+# Console Windows en cp1252 ou sortie redirigée : ne jamais planter sur ✓ ⚠ ╔.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(errors="replace")
+    except (AttributeError, ValueError):
+        pass
 
 
 def _supports_color():
     """Détecte si le terminal supporte les codes ANSI."""
     if os.environ.get("NO_COLOR"):
         return False
+    if not (hasattr(sys.stdout, "isatty") and sys.stdout.isatty()):
+        return False
     if platform.system() == "Windows":
-        # Windows 10+ supporte ANSI si ENABLE_VIRTUAL_TERMINAL_PROCESSING
-        # est actif. On tente de l'activer via os.system("") (hack connu).
+        # Active ENABLE_VIRTUAL_TERMINAL_PROCESSING (hack connu, Windows 10+).
         os.system("")
-        return True
-    return hasattr(os.sys.stdout, "isatty") and os.sys.stdout.isatty()
+    return True
 
 
 _COLOR = _supports_color()
@@ -37,7 +45,7 @@ def warn(msg):
 
 
 def err(msg):
-    print(f"  {Colors.RED}✗{Colors.RESET} {msg}")
+    print(f"  {Colors.RED}✗{Colors.RESET} {msg}", file=sys.stderr)
 
 
 def info(msg):
@@ -53,25 +61,34 @@ def title(msg):
 def banner():
     print(f"{Colors.BOLD}{Colors.CYAN}")
     print("  ╔══════════════════════════════════════════════════════╗")
-    print("  ║     OPTIMISEUR qBITTORRENT — Configuration auto     ║")
+    print("  ║     OPTIMISEUR qBITTORRENT — Configuration auto      ║")
     print("  ║     Applique les meilleurs paramètres en 1 clic      ║")
     print("  ╚══════════════════════════════════════════════════════╝")
     print(f"{Colors.RESET}")
 
 
-def show_summary(changes, port):
+def _cut(value, width):
+    value = str(value)
+    return value if len(value) <= width else value[: width - 1] + "…"
+
+
+def show_summary(changes, port, dry_run=False):
     """Affiche le résumé des modifications et les prochaines étapes."""
-    title("RÉSUMÉ DES MODIFICATIONS")
+    title("RÉSUMÉ DES MODIFICATIONS" + (" (simulation)" if dry_run else ""))
 
-    print(f"  {Colors.BOLD}{'Paramètre':<35} {'Avant':<20} {'Après':<20}{Colors.RESET}")
-    print(f"  {'─'*75}")
+    print(f"  {Colors.BOLD}{'Paramètre':<40} {'Avant':<18} {'Après':<18}{Colors.RESET}")
+    print(f"  {'─'*78}")
 
-    for group, key, old, new in changes:
+    for _section, key, old, new in changes:
+        name = _cut(key.split("\\")[-1] if "ancienne clé" not in key else key, 40)
+        old_cell = f"{_cut(old, 18):<18}"
+        new_cell = f"{_cut(new, 18):<18}"  # padding AVANT la couleur
         if str(old) != str(new):
-            new_display = f"{Colors.GREEN}{new}{Colors.RESET}"
-        else:
-            new_display = new
-        print(f"  {key:<35} {str(old):<20} {new_display:<20}")
+            new_cell = f"{Colors.GREEN}{new_cell}{Colors.RESET}"
+        print(f"  {name:<40} {old_cell} {new_cell}")
+
+    if dry_run:
+        return
 
     print()
     title("CE QU'IL TE RESTE À FAIRE")
@@ -84,7 +101,7 @@ def show_summary(changes, port):
      En bas de la fenêtre qBittorrent, regarde l'icône réseau.
      {Colors.GREEN}Vert{Colors.RESET} = connectable.
      {Colors.YELLOW}Jaune/Rouge{Colors.RESET} = port fermé → attends 1-2 min (UPnP)
-     ou ouvre le port {port} manuellement dans ton routeur.
+     ou ouvre le port {port} (TCP + UDP) manuellement dans ton routeur.
 
   3. {Colors.BOLD}Câble Ethernet{Colors.RESET}
      Si tu es en WiFi, passe en câble. C'est le gain le plus facile.
