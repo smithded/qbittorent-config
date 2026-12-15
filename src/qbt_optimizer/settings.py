@@ -80,13 +80,21 @@ def build_settings(upload_limit_kibs, port, tracker_list_str, async_io_threads):
 # (section, ancienne clé) → (section, nouvelle clé, transformation de valeur)
 LEGACY_ALIASES = {
     ("Preferences", "Connection\\PortRangeMin"): ("BitTorrent", "Session\\Port", None),
-    ("Preferences", "Connection\\GlobalUPLimit"):
-        ("BitTorrent", "Session\\GlobalUPSpeedLimit", None),
-    ("Preferences", "Connection\\GlobalDLLimit"):
-        ("BitTorrent", "Session\\GlobalDLSpeedLimit", None),
+    ("Preferences", "Connection\\GlobalUPLimit"): (
+        "BitTorrent",
+        "Session\\GlobalUPSpeedLimit",
+        None,
+    ),
+    ("Preferences", "Connection\\GlobalDLLimit"): (
+        "BitTorrent",
+        "Session\\GlobalDLSpeedLimit",
+        None,
+    ),
     ("Preferences", "Connection\\UPnP"): ("Network", "PortForwardingEnabled", None),
     ("Preferences", "Downloads\\PreAllocation"): ("BitTorrent", "Session\\Preallocation", None),
     ("BitTorrent", "Session\\uTPEnabled"): (
-        "BitTorrent", "Session\\BTProtocol", lambda v: "false" if v == "TCP" else "true",
+        "BitTorrent",
+        "Session\\BTProtocol",
+        lambda v: "false" if v == "TCP" else "true",
     ),
 }

@@ -36,27 +36,37 @@ def parse_args(argv=None):
         description="Optimise automatiquement la configuration de qBittorrent.",
     )
     parser.add_argument(
-        "--upload", type=_positive_float, default=None, metavar="MBPS",
+        "--upload",
+        type=_positive_float,
+        default=None,
+        metavar="MBPS",
         help="Vitesse d'upload en Mbps (saute le speedtest automatique)",
     )
     parser.add_argument(
-        "--config", type=str, default=None,
+        "--config",
+        type=str,
+        default=None,
         help="Chemin du fichier qBittorrent.ini (saute la détection auto)",
     )
     parser.add_argument(
-        "--port", type=_port, default=None,
+        "--port",
+        type=_port,
+        default=None,
         help="Port d'écoute à utiliser (par défaut : on garde le port actuel)",
     )
     parser.add_argument(
-        "--new-port", action="store_true",
+        "--new-port",
+        action="store_true",
         help="Tire un nouveau port aléatoire au lieu de garder le port actuel",
     )
     parser.add_argument(
-        "--dry-run", action="store_true",
+        "--dry-run",
+        action="store_true",
         help="Affiche les changements sans écrire le fichier",
     )
     parser.add_argument(
-        "--version", action="version",
+        "--version",
+        action="version",
         version=f"qbt-optimizer {__version__}",
     )
     return parser.parse_args(argv)
@@ -78,7 +88,8 @@ def _choose_port(args, config):
     if args.port:
         return args.port
     current = get(config, "BitTorrent", "Session\\Port") or get(
-        config, "Preferences", "Connection\\PortRangeMin")
+        config, "Preferences", "Connection\\PortRangeMin"
+    )
     if not args.new_port and is_valid_port(current) and int(current) != 6881:
         info(f"Port actuel conservé : {current} (--new-port pour en tirer un autre)")
         return int(current)

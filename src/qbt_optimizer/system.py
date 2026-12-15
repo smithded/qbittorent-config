@@ -28,20 +28,25 @@ def is_qbittorrent_running():
         if platform.system() == "Windows":
             result = subprocess.run(
                 ["tasklist", "/FO", "CSV", "/NH"],
-                capture_output=True, text=True, timeout=10,
+                capture_output=True,
+                text=True,
+                timeout=10,
             )
             if result.returncode != 0:
                 return None
             images = {
                 line.split(",", 1)[0].strip('"').lower()
-                for line in result.stdout.splitlines() if line
+                for line in result.stdout.splitlines()
+                if line
             }
             return any(f"{name}.exe" in images for name in PROCESS_NAMES)
 
         for name in PROCESS_NAMES:
             result = subprocess.run(
                 ["pgrep", "-x", name],
-                capture_output=True, text=True, timeout=10,
+                capture_output=True,
+                text=True,
+                timeout=10,
             )
             if result.returncode == 0:
                 return True
@@ -95,7 +100,16 @@ def get_config_paths():
         xdg = os.environ.get("XDG_CONFIG_HOME") or str(home / ".config")
         paths.append(os.path.join(xdg, "qBittorrent", "qBittorrent.conf"))
         # Flatpak
-        paths.append(str(home / ".var" / "app" / "org.qbittorrent.qBittorrent"
-                         / "config" / "qBittorrent" / "qBittorrent.conf"))
+        paths.append(
+            str(
+                home
+                / ".var"
+                / "app"
+                / "org.qbittorrent.qBittorrent"
+                / "config"
+                / "qBittorrent"
+                / "qBittorrent.conf"
+            )
+        )
 
     return paths

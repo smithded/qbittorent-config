@@ -52,9 +52,9 @@ def info(msg):
 
 
 def title(msg):
-    print(f"\n{Colors.BOLD}{Colors.CYAN}{'='*60}")
+    print(f"\n{Colors.BOLD}{Colors.CYAN}{'=' * 60}")
     print(f"  {msg}")
-    print(f"{'='*60}{Colors.RESET}\n")
+    print(f"{'=' * 60}{Colors.RESET}\n")
 
 
 def banner():
@@ -76,7 +76,7 @@ def show_summary(changes, port, dry_run=False):
     title("RÉSUMÉ DES MODIFICATIONS" + (" (simulation)" if dry_run else ""))
 
     print(f"  {Colors.BOLD}{'Paramètre':<40} {'Avant':<18} {'Après':<18}{Colors.RESET}")
-    print(f"  {'─'*78}")
+    print(f"  {'─' * 78}")
 
     for _section, key, old, new in changes:
         name = _cut(key.split("\\")[-1] if "ancienne clé" not in key else key, 40)
