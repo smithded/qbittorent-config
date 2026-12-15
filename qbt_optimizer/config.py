@@ -1,109 +1,139 @@
-"""Lecture, écriture et backup du fichier qBittorrent.ini."""
+"""Lecture, écriture et backup du fichier qBittorrent.ini (format QSettings)."""
 
 import configparser
 import os
 import shutil
+import sys
 from datetime import datetime
 
 from .display import ok, warn, err, info, title
 from .system import get_config_paths
+
+UNSET = "<non défini>"
 
 
 def find_config():
     """Trouve le fichier de configuration qBittorrent.
 
     Returns:
-        str: Chemin absolu du fichier .ini trouvé.
+        str: Chemin du fichier trouvé.
     """
     title("Localisation du fichier de configuration")
 
     for path in get_config_paths():
-        if os.path.exists(path):
+        if os.path.isfile(path):
             ok(f"Fichier trouvé : {path}")
             return path
 
-    # Pas trouvé automatiquement → demander
     warn("Fichier de configuration non trouvé automatiquement.")
     print()
     print("  Ouvre qBittorrent une fois, ferme-le, puis relance ce script.")
-    print("  Ou entre le chemin complet manuellement :")
+    print("  Ou entre le chemin complet manuellement (Ctrl+C pour quitter) :")
     print()
 
     while True:
-        custom_path = input("  Chemin du fichier : ").strip().strip('"')
-        if os.path.exists(custom_path):
+        try:
+            custom_path = input("  Chemin du fichier : ").strip().strip('"')
+        except EOFError:
+            err("Aucune entrée disponible. Utilise --config pour donner le chemin.")
+            sys.exit(1)
+        if os.path.isfile(custom_path):
             ok(f"Fichier trouvé : {custom_path}")
             return custom_path
         err(f"Fichier non trouvé : {custom_path}")
 
 
 def backup(config_path):
-    """Crée une sauvegarde horodatée du fichier de config.
+    """Crée une sauvegarde horodatée du fichier de config, sans jamais en écraser une.
 
     Returns:
         str: Chemin du fichier de sauvegarde.
     """
     title("Sauvegarde du fichier original")
 
-    timestamp = datetime.now().strftime("%Y-%m-%d_%Hh%M")
+    timestamp = datetime.now().strftime("%Y-%m-%d_%Hh%Mm%Ss")
     backup_path = f"{config_path}.backup_{timestamp}"
+    n = 1
+    while os.path.exists(backup_path):
+        n += 1
+        backup_path = f"{config_path}.backup_{timestamp}_{n}"
 
     shutil.copy2(config_path, backup_path)
     ok(f"Sauvegarde créée : {backup_path}")
-    info("Pour revenir en arrière, renomme cette sauvegarde pour remplacer le fichier actuel.")
+    info("Pour revenir en arrière : ferme qBittorrent et remplace le fichier par cette sauvegarde.")
 
     return backup_path
 
 
-def read(config_path):
-    """Lit le fichier .ini et retourne un objet RawConfigParser."""
-    config = configparser.RawConfigParser()
+def _new_parser():
+    # Format QSettings : seul "=" sépare clé et valeur (une clé peut contenir ":"),
+    # pas d'interpolation, et les doublons ne doivent pas faire planter la lecture.
+    config = configparser.RawConfigParser(
+        delimiters=("=",),
+        strict=False,
+        empty_lines_in_values=False,
+    )
     config.optionxform = str  # Préserver la casse des clés
-    config.read(config_path, encoding="utf-8")
     return config
 
 
-def apply(config, preferences_settings, bittorrent_settings):
-    """Applique les settings aux bonnes sections du config.
+def read(config_path):
+    """Lit le fichier .ini et retourne un objet RawConfigParser.
 
-    Args:
-        config: RawConfigParser chargé.
-        preferences_settings: dict de clé→valeur pour la section [Preferences].
-        bittorrent_settings: dict de clé→valeur pour la section [BitTorrent].
+    Lève OSError si le fichier est illisible (configparser.read() l'ignorerait).
+    """
+    config = _new_parser()
+    with open(config_path, encoding="utf-8-sig") as f:
+        config.read_file(f, source=config_path)
+    return config
+
+
+def get(config, section, key, default=None):
+    """Lecture d'une clé, None/default si absente."""
+    return config.get(section, key, fallback=default)
+
+
+def _summary_value(key, value):
+    if value is None:
+        return UNSET
+    if key.endswith("AdditionalTrackers"):
+        count = len([t for t in value.split("\\n") if t.strip()])
+        return f"{count} trackers"
+    return value
+
+
+def apply(config, preferences_settings, bittorrent_settings):
+    """Applique les settings aux sections [Preferences] et [BitTorrent].
 
     Returns:
-        list: Liste de tuples (group, key, old_value, new_value) pour le résumé.
+        list: Tuples (section, key, old_value, new_value) pour le résumé.
     """
     changes = []
 
-    for section in ["Preferences", "BitTorrent"]:
+    for section, values in (("Preferences", preferences_settings),
+                            ("BitTorrent", bittorrent_settings)):
         if not config.has_section(section):
             config.add_section(section)
-
-    # Section [Preferences]
-    for key, value in preferences_settings.items():
-        old = config.get("Preferences", key, fallback="<non défini>")
-        config.set("Preferences", key, value)
-        changes.append(("Preferences", key.split("\\")[-1], old, value))
-
-    # Section [BitTorrent]
-    for key, value in bittorrent_settings.items():
-        old = config.get("BitTorrent", key, fallback="<non défini>")
-        config.set("BitTorrent", key, value)
-        if "AdditionalTrackers" in key:
-            tracker_count = len([t for t in value.split("\\n") if t.strip()])
-            changes.append(("BitTorrent", "AdditionalTrackers",
-                            old[:30] + "..." if len(str(old)) > 30 else old,
-                            f"{tracker_count} trackers ajoutés"))
-        else:
-            changes.append(("BitTorrent", key.split("\\")[-1], old, value))
+        for key, value in values.items():
+            if "\n" in value or "\r" in value:
+                raise ValueError(f"Valeur multi-ligne interdite pour {section}\\{key}")
+            old = get(config, section, key)
+            config.set(section, key, value)
+            changes.append((section, key.split("\\")[-1],
+                            _summary_value(key, old), _summary_value(key, value)))
 
     return changes
 
 
 def write(config, config_path):
-    """Écrit le config modifié dans le fichier."""
-    with open(config_path, "w", encoding="utf-8") as f:
-        config.write(f, space_around_delimiters=True)
+    """Écrit le config de façon atomique (fichier temporaire puis remplacement)."""
+    tmp_path = f"{config_path}.tmp"
+    try:
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            config.write(f, space_around_delimiters=False)
+        os.replace(tmp_path, config_path)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
 
     ok(f"Configuration écrite dans : {config_path}")
