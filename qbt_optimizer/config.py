@@ -91,7 +91,7 @@ def apply(config, preferences_settings, bittorrent_settings):
         old = config.get("BitTorrent", key, fallback="<non défini>")
         config.set("BitTorrent", key, value)
         if "AdditionalTrackers" in key:
-            tracker_count = len(value.strip().splitlines()) if value.strip() else 0
+            tracker_count = len([t for t in value.split("\\n") if t.strip()])
             changes.append(("BitTorrent", "AdditionalTrackers",
                             old[:30] + "..." if len(str(old)) > 30 else old,
                             f"{tracker_count} trackers ajoutés"))

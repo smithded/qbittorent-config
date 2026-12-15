@@ -45,28 +45,30 @@ FALLBACK_TRACKERS = [
 ]
 
 
+VALID_SCHEMES = ("udp://", "http://", "https://", "wss://")
+
+
 def _parse_tracker_list(text):
-    """Parse un texte brut en liste de trackers valides."""
+    """Parse un texte brut en liste de trackers valides, sans doublons."""
     trackers = []
+    seen = set()
     for line in text.strip().splitlines():
         line = line.strip()
-        if line and (line.startswith("udp://") or line.startswith("http://")
-                     or line.startswith("https://") or line.startswith("wss://")):
+        if line.startswith(VALID_SCHEMES) and line not in seen and "\\" not in line:
+            seen.add(line)
             trackers.append(line)
     return trackers
 
 
-def _fetch_from_url(name, url, timeout=10):
+def _fetch_from_url(url, timeout=10):
     """Tente de récupérer les trackers depuis une URL."""
     try:
         resp = requests.get(url, timeout=timeout)
         resp.raise_for_status()
-        trackers = _parse_tracker_list(resp.text)
-        if trackers:
-            return trackers
-    except Exception:
-        pass
-    return []
+    except requests.RequestException as e:
+        warn(f"Échec : {e.__class__.__name__}")
+        return []
+    return _parse_tracker_list(resp.text)
 
 
 def fetch_trackers(min_trackers=10):
@@ -83,7 +85,7 @@ def fetch_trackers(min_trackers=10):
 
     for source in TRACKER_SOURCES:
         info(f"Tentative : {source['name']}...")
-        trackers = _fetch_from_url(source["name"], source["url"])
+        trackers = _fetch_from_url(source["url"])
 
         if len(trackers) >= min_trackers:
             ok(f"{len(trackers)} trackers récupérés depuis {source['name']}")
@@ -95,9 +97,13 @@ def fetch_trackers(min_trackers=10):
     # Aucune source en ligne n'a fonctionné
     warn("Aucune source en ligne disponible. Utilisation de la liste de secours.")
     ok(f"{len(FALLBACK_TRACKERS)} trackers (liste intégrée)")
-    return FALLBACK_TRACKERS
+    return list(FALLBACK_TRACKERS)
 
 
 def format_for_qbittorrent(trackers):
-    """Formate la liste pour le champ AdditionalTrackers de qBittorrent."""
-    return "\n".join(trackers)
+    """Formate la liste pour le champ AdditionalTrackers de qBittorrent.
+
+    QSettings stocke les retours à la ligne sous forme échappée : la valeur
+    tient sur UNE ligne, séparateurs = les deux caractères « \\ » et « n ».
+    """
+    return "\\n".join(trackers)
